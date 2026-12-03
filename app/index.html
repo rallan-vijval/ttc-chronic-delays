@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TTC Chronic Delays</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600&display=swap">
+<style>
+/* VOICE work: a transit analyst's desk tool, newspaper-graphics restraint
+   IDEA a station-by-time departure board: rows are stations in track order, line colours as in TTC signage
+   PICTURE the recurrence matrix (74 stations x 10 time slots), linked to a frequency-severity scatter, cause bars and a weekly strip
+   COLOUR white / near-black ground, ink, frequency blue, severity orange, TTC line colours only as row tags
+   TYPE Barlow Semi Condensed (signage feel) + Barlow
+   LAYOUT laptop: matrix left, scatter + causes + strip right; 720px and phone: stacked, matrix first */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#121417);--panel:light-dark(#f4f5f7,#1b1e22);--ink:light-dark(#15181c,#eceef1);--muted:light-dark(#5a626d,#a3abb6);--rule:light-dark(#d9dde2,#30353c);--freq:light-dark(#1f5fa8,#7db6f5);--sev:light-dark(#c2410c,#fb8c4a);--cell0:light-dark(#eef1f5,#262b31);--sel:light-dark(#15181c,#ffffff);--yu:#f8c300;--bd:#00923f;--shp:#a21a68}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Barlow Semi Condensed",Barlow,sans-serif;letter-spacing:-.01em;margin:0}
+h1{font-size:clamp(28px,3.6vw,42px);line-height:1.05;text-wrap:balance;max-width:24ch}
+h2{font-size:21px;line-height:1.15}
+.band{padding:clamp(20px,3vw,40px) max(4vw,16px)}
+.wrap{max-width:1320px;margin:0 auto}
+.lede{color:var(--muted);max-width:68ch;margin:10px 0 0}
+.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(11em,1fr));gap:12px 28px;margin-top:20px}
+.figs b{display:block;font:600 clamp(26px,3vw,34px)/1 "Barlow Semi Condensed",sans-serif;white-space:nowrap}
+.figs span{color:var(--muted);font-size:14px;line-height:1.35;display:block;margin-top:4px}
+.f{color:var(--freq)}.s{color:var(--sev)}
+.figs b.pair{white-space:normal;font-size:clamp(22px,2.4vw,28px);line-height:1.15}
+.figs b.pair span{white-space:nowrap}
+.controls{display:flex;flex-wrap:wrap;gap:10px 22px;align-items:center;margin:22px 0 0;padding:12px 14px;background:var(--panel);border-radius:8px}
+.controls label{font-size:15px;display:flex;align-items:center;gap:8px}
+input[type=range]{width:150px;accent-color:var(--freq);height:28px}
+select,button{font:inherit;font-size:15px;color:var(--ink);background:var(--bg);border:1px solid var(--rule);border-radius:6px;padding:8px 12px;min-height:40px;cursor:pointer}
+button:hover,select:hover{border-color:var(--muted)}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--freq);outline-offset:2px}
+button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.out{font-variant-numeric:tabular-nums;font-weight:600;min-width:3.2em;display:inline-block}
+.grid{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:28px;margin-top:22px;align-items:start}
+.card{border-top:2px solid var(--ink);padding-top:10px}
+.card p.note{color:var(--muted);font-size:14px;margin:4px 0 8px}
+.readout{font-size:14px;min-height:2.6em;color:var(--muted);margin:2px 0 6px}
+.readout b{color:var(--ink)}
+.right{display:grid;gap:26px;position:sticky;top:12px}
+#mx{width:100%;display:block;touch-action:manipulation}
+#mx text,#sc text{font-family:Barlow,sans-serif}
+.fig{position:relative;height:330px}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+svg text{paint-order:stroke;stroke:var(--bg);stroke-width:3px;stroke-linejoin:round}
+.bars{display:grid;grid-template-columns:minmax(9em,13em) minmax(0,1fr) 3.4em;gap:3px 10px;align-items:center;font-size:14px}
+.bars .nm{line-height:1.2}
+.bars .tr{display:grid;gap:2px}
+.bars i{display:block;height:9px;border-radius:2px}
+.bars .v{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap;line-height:1.15}
+.key{display:flex;gap:16px;flex-wrap:wrap;font-size:14px;color:var(--muted);margin:2px 0 8px}
+.key i{display:inline-block;width:12px;height:10px;border-radius:2px;margin-right:6px;vertical-align:-1px}
+.strip{display:grid;gap:10px;margin:8px 0 4px}
+.half{display:grid;grid-template-columns:7.5em minmax(0,1fr);gap:8px;align-items:center}
+.half b{font-size:13px;font-weight:600;line-height:1.2}
+.half b span{display:block;font-weight:400;color:var(--muted)}
+.cells{display:grid;grid-template-columns:repeat(43,minmax(0,1fr));gap:2px}
+.strip i{aspect-ratio:1;border-radius:2px;background:var(--cell0)}
+.strip i.d{background:var(--freq)}
+.strip i.b{background:var(--sev)}
+.slab{display:flex;justify-content:space-between;font-size:13px;color:var(--muted)}
+details{margin-top:28px;border-top:1px solid var(--rule);padding-top:12px}
+summary{cursor:pointer;font-weight:600}
+details ul{color:var(--muted);max-width:80ch}
+.src{font-size:13px;color:var(--muted);margin-top:18px}
+@media(max-width:900px){.grid{grid-template-columns:minmax(0,1fr)}.right{position:static}}
+@media(max-width:600px){.half{grid-template-columns:minmax(0,1fr)}.bars{grid-template-columns:minmax(7.5em,9em) minmax(0,1fr) 3.2em}input[type=range]{width:120px}}
+</style>
+</head>
+<body>
+<header class="band"><div class="wrap">
+<h1>Frequent delays repeat at the same stations; big incidents land almost anywhere</h1>
+<p class="lede">TTC subway delays, January 2025 to August 2026. Each square is one station at one time of the week, shaded by how many of the 86 weeks had at least one delay. Select a square, a station name, or drag across the scatter: every view follows.</p>
+<div class="figs" id="figs"></div>
+<div class="controls">
+ <label for="tSlider">Chronic if delayed in at least <input id="tSlider" type="range" min="0.3" max="0.7" step="0.05" value="0.5"><span class="out" id="tOut">50%</span> of weeks</label>
+ <label for="cutSel">Big incident: <select id="cutSel"><option value="10">10+ min</option><option value="15">15+ min</option><option value="20" selected>20+ min</option><option value="30">30+ min</option></select></label>
+ <label for="sortSel">Rows: <select id="sortSel"><option value="track">Track order</option><option value="rec">Most recurrent first</option></select></label>
+ <button id="chronicBtn" aria-pressed="true">Select all chronic squares</button>
+</div>
+</div></header>
+
+<main class="band" style="padding-top:0"><div class="wrap grid">
+ <section class="card">
+  <h2>Where and when delays recur</h2>
+  <p class="note">Darker = delay in more weeks. Outlined squares are chronic. Rows follow each line in track order.</p>
+  <div class="readout" id="mxRead">Hover a square for details.</div>
+  <svg id="mx" role="img" aria-label="Matrix of stations by time slot, shaded by share of weeks with a delay"></svg>
+ </section>
+ <div class="right">
+  <section class="card">
+   <h2>Many small delays, or a few big ones?</h2>
+   <p class="note">One dot per station. Drag to select several; click a dot for one.</p>
+   <div class="fig"><svg id="sc" role="img" aria-label="Scatter of delay events per week against share of minutes from big incidents"></svg></div>
+  </section>
+  <section class="card">
+   <h2 id="cTitle">What causes them</h2>
+   <div class="key"><span><i style="background:var(--freq)"></i><span id="kSel">Selection</span></span><span><i style="background:var(--rule)"></i>Rest of subway</span>
+    <label for="cMode" style="margin-left:auto">Share of <select id="cMode"><option value="ev">delay events</option><option value="min">delay minutes</option></select></label></div>
+   <div class="bars" id="bars"></div>
+  </section>
+  <section class="card">
+   <h2 id="sTitle">Week by week</h2>
+   <p class="note" id="sNote"></p>
+   <div class="strip" id="strip"></div>
+   <p class="note" style="margin-top:6px">Each row is one half of the data, the same split used to test whether a pattern persists.</p>
+  </section>
+ </div>
+</div>
+<div class="wrap">
+<details><summary>What this data can and can't show</summary><ul>
+ <li>Counts are delay events and delay minutes logged by the TTC, not passengers. The logs have no ridership, so a busy terminal can collect more delays simply because more trains pass.</li>
+ <li>Only logs with a delay above 0 minutes are counted (more than half of all logs record none). Slow zones are not in the logs.</li>
+ <li>Incident logs record one primary cause and can over-report short delays; the 20-minute cutoff is a choice, which is why it can be changed above.</li>
+ <li>Dundas and Eglinton West were renamed TMU and Cedarvale in December 2025; their records are merged. Station-lines with fewer than 100 records are left out (74 remain).</li>
+ <li>Cause groups are our own grouping of the TTC's 140 delay codes.</li>
+</ul></details>
+<p class="src">Data: City of Toronto Open Data, TTC Subway Delay Data. Analysis and code: ttc-chronic-delays repository.</p>
+</div>
+</main>
+<script src="data.js"></script>
+<script>
+{
+const D = window.TTC_DATA, ST = D.stations, NW = D.meta.weeks.length, NC = D.meta.cols.length, CAUSES = D.meta.causes;
+const COLN = ["Morning","Midday","PM peak","Evening","Night"], SHORT = ["Morn","Mid","PM","Eve","Night"], HOURS = ["5–9 am","9 am–4 pm","4–7 pm","7–11 pm","11 pm–5 am"];
+const LINEC = {YU:"var(--yu)", BD:"var(--bd)", SHP:"var(--shp)"}, LINEN = {YU:"Line 1", BD:"Line 2", SHP:"Line 4"};
+const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const pct = (x, d=0) => (100*x).toFixed(d) + "%";
+const cellName = (s, c) => `${ST[s].label} (${LINEN[ST[s].line]}), ${c < 5 ? "weekday" : "weekend"} ${COLN[c % 5].toLowerCase()}`;
+
+// ---- index events by cell
+const cells = Array.from({length: ST.length * NC}, () => []);
+for (const e of D.events) cells[e[0]*NC + e[1]].push(e);
+const st = {T: 0.5, cut: 20, sort: "track", mode: "ev", sel: {type: "chronic"}, focus: null, hover: null};
+let C = [], S = [];
+function compute() {
+  C = cells.map(evs => { const wk = new Set(), wmax = new Map(); let mins = 0, big = 0;
+    for (const e of evs) { wk.add(e[2]); mins += e[3]; if (e[3] >= st.cut) big += e[3]; wmax.set(e[2], Math.max(wmax.get(e[2]) || 0, e[3])); }
+    return {rec: wk.size / NW, n: evs.length, mins, big, wmax}; });
+  S = ST.map((s, i) => { let n = 0, m = 0, b = 0, maxr = 0, chronic = 0;
+    for (let c = 0; c < NC; c++) { const x = C[i*NC + c]; n += x.n; m += x.mins; b += x.big; maxr = Math.max(maxr, x.rec); if (x.rec >= st.T) chronic++; }
+    return {perWk: n / NW, mins: m, share: m ? b / m : 0, maxr, chronic}; });
+  if (st.focus === null) { let best = 0; C.forEach((x, i) => { if (x.rec > C[best].rec) best = i; }); st.focus = best; }
+}
+const isChronic = i => C[i].rec >= st.T;
+function selected(i) { const s = Math.floor(i / NC), q = st.sel;
+  return q.type === "chronic" ? isChronic(i) : q.type === "cell" ? i === q.i : q.type === "station" ? s === q.s : q.set.has(s); }
+function selStations() { const q = st.sel;
+  if (q.type === "station") return new Set([q.s]); if (q.type === "cell") return new Set([Math.floor(q.i / NC)]);
+  if (q.type === "stations") return q.set; return new Set(S.map((x, i) => x.chronic ? i : -1).filter(i => i >= 0)); }
+
+// ---- headline figures
+function figs() {
+  const all = D.events, nBig = all.filter(e => e[3] >= st.cut), m = all.reduce((a, e) => a + e[3], 0), mb = nBig.reduce((a, e) => a + e[3], 0);
+  const nChr = C.filter(x => x.rec >= st.T).length, stChr = S.filter(x => x.chronic).length;
+  document.getElementById("figs").innerHTML = [
+    [`<b class="f">${nChr}</b>`, `chronic squares (of ${C.length}) at ${stChr} stations, delayed in ${pct(st.T)}+ of weeks`],
+    [`<b>${pct(nBig.length / all.length, 1)}</b>`, `of ${all.length.toLocaleString()} delays are ${st.cut}+ minute incidents`],
+    [`<b class="s">${pct(mb / m)}</b>`, `of all delay minutes come from those incidents`],
+    [`<b class="pair"><span class="f">0.88–0.94</span> vs <span class="s">0.08–0.20</span></b>`, `how well station rankings repeat between the two halves of the data: delay frequency vs share from 20+ min incidents`]
+  ].map(([b, t]) => `<div>${b}<span>${esc(t)}</span></div>`).join("");
+}
+
+// ---- matrix
+const mx = document.getElementById("mx");
+function rowOrder() {
+  const idx = ST.map((_, i) => i);
+  if (st.sort === "rec") return idx.sort((a, b) => S[b].maxr - S[a].maxr).map(i => ({i}));
+  const out = []; for (const L of ["YU", "BD", "SHP"]) { out.push({head: L}); idx.filter(i => ST[i].line === L).forEach(i => out.push({i})); }
+  return out;
+}
+function drawMatrix() {
+  const W = mx.clientWidth || 600, rows = rowOrder(), narrow = W < 520;
+  const lab = narrow ? 112 : 150, gap = 8, cw = Math.max(16, (W - lab - gap - 4) / NC), rh = 13, top = 38;
+  const H = top + rows.reduce((a, r) => a + (r.head ? 22 : rh), 0) + 4;
+  mx.setAttribute("viewBox", `0 0 ${W} ${H}`); mx.style.height = H + "px";
+  const cx = c => lab + c * cw + (c >= 5 ? gap : 0);
+  let g = `<text x="${cx(0)}" y="12" font-size="13" font-weight="600" fill="var(--ink)">Weekday</text><text x="${cx(5)}" y="12" font-size="13" font-weight="600" fill="var(--ink)">Weekend</text>`;
+  for (let c = 0; c < NC; c++) g += `<text x="${cx(c) + cw/2}" y="30" font-size="12" text-anchor="middle" fill="var(--muted)">${narrow ? SHORT[c%5].slice(0,2) : SHORT[c%5]}<title>${HOURS[c%5]}</title></text>`;
+  let y = top, anySel = st.sel.type !== "chronic", hi = selStations();
+  for (const r of rows) {
+    if (r.head) { g += `<rect x="0" y="${y + 6}" width="4" height="12" fill="${LINECOL(r.head)}"/><text x="9" y="${y + 16}" font-size="13" font-weight="600" fill="var(--ink)">${LINEN[r.head]}</text>`; y += 22; continue; }
+    const i = r.i, dim = anySel && !hi.has(i);
+    g += `<g data-s="${i}" opacity="${dim ? 0.35 : 1}"><rect x="0" y="${y + 1}" width="4" height="${rh - 2}" fill="${LINECOL(ST[i].line)}"/>`;
+    g += `<text class="rl" data-s="${i}" x="9" y="${y + rh - 3}" font-size="12" fill="var(--ink)" style="cursor:pointer">${esc(narrow && ST[i].label.length > 15 ? ST[i].label.slice(0, 14) + "…" : ST[i].label)}${st.sort === "rec" ? ` · ${ST[i].line === "YU" ? 1 : ST[i].line === "BD" ? 2 : 4}` : ""}</text>`;
+    for (let c = 0; c < NC; c++) {
+      const k = i*NC + c, x = C[k];
+      g += `<rect data-k="${k}" x="${cx(c) + 1}" y="${y + 1}" width="${cw - 2}" height="${rh - 2}" rx="1.5" fill="var(--cell0)"/>`;
+      if (x.rec > 0) g += `<rect data-k="${k}" x="${cx(c) + 1}" y="${y + 1}" width="${cw - 2}" height="${rh - 2}" rx="1.5" fill="var(--freq)" fill-opacity="${Math.min(1, 0.06 + x.rec * 1.25).toFixed(3)}"/>`;
+      if (x.rec >= st.T) g += `<rect pointer-events="none" x="${cx(c) + 1.5}" y="${y + 1.5}" width="${cw - 3}" height="${rh - 3}" rx="1.5" fill="none" stroke="var(--sel)" stroke-width="1.5"/>`;
+      if (k === st.focus) g += `<rect pointer-events="none" x="${cx(c) - .5}" y="${y - .5}" width="${cw + 1}" height="${rh + 1}" fill="none" stroke="var(--sev)" stroke-width="2.5"/>`;
+    }
+    g += `</g>`; y += rh;
+  }
+  mx.innerHTML = g;
+}
+function LINECOL(L) { return LINEC[L]; }
+mx.addEventListener("pointermove", ev => {
+  const k = ev.target.dataset && ev.target.dataset.k; const rd = document.getElementById("mxRead");
+  if (k === undefined) { const s = ev.target.dataset && ev.target.dataset.s;
+    if (s !== undefined && ev.target.classList.contains("rl")) { const x = S[s]; rd.innerHTML = `<b>${esc(ST[s].label)} (${LINEN[ST[s].line]})</b>: ${x.perWk.toFixed(1)} delays a week; ${pct(x.share)} of its minutes from ${st.cut}+ min incidents. Click to select.`; }
+    return; }
+  const x = C[k], s = Math.floor(k / NC), c = k % NC;
+  rd.innerHTML = `<b>${esc(cellName(s, c))}</b> (${HOURS[c%5]}): delay in <b>${Math.round(x.rec*NW)} of ${NW}</b> weeks (${pct(x.rec)}); ${x.n} delays, ${x.mins.toLocaleString()} min, ${x.mins ? pct(x.big / x.mins) : "0%"} from ${st.cut}+ min incidents.`;
+});
+mx.addEventListener("click", ev => {
+  const t = ev.target, k = t.dataset && t.dataset.k, s = t.dataset && t.dataset.s;
+  if (k !== undefined) { st.sel = {type: "cell", i: +k}; st.focus = +k; }
+  else if (s !== undefined && t.classList.contains("rl")) { st.sel = {type: "station", s: +s}; let best = +s*NC; for (let c = 0; c < NC; c++) if (C[+s*NC + c].rec > C[best].rec) best = +s*NC + c; st.focus = best; }
+  else return;
+  render();
+});
+
+// ---- scatter
+const sc = document.getElementById("sc");
+let scales = null;
+function drawScatter() {
+  const W = sc.clientWidth || 400, H = sc.clientHeight || 330, m = {l: 46, r: 14, t: 12, b: 40};
+  const xmax = 9, lx = v => m.l + Math.log2(Math.max(v, .4) / .4) / Math.log2(xmax / .4) * (W - m.l - m.r);
+  const ymax = Math.max(.6, Math.ceil(Math.max(...S.map(x => x.share)) * 5) / 5), ly = v => H - m.b - v / ymax * (H - m.t - m.b);
+  scales = {lx, ly, m, W, H};
+  let g = "";
+  for (const v of [.5, 1, 2, 4, 8]) g += `<line x1="${lx(v)}" x2="${lx(v)}" y1="${m.t}" y2="${H - m.b}" stroke="var(--rule)"/><text x="${lx(v)}" y="${H - m.b + 16}" font-size="12" text-anchor="middle" fill="var(--muted)">${v}</text>`;
+  for (let j = 0; j <= Math.round(ymax * 5); j++) { const v = j / 5; g += `<line x1="${m.l}" x2="${W - m.r}" y1="${ly(v)}" y2="${ly(v)}" stroke="var(--rule)"/><text x="${m.l - 6}" y="${ly(v) + 4}" font-size="12" text-anchor="end" fill="var(--muted)">${pct(v)}</text>`; }
+  g += `<text x="${(m.l + W - m.r) / 2}" y="${H - 6}" font-size="13" text-anchor="middle" fill="var(--ink)">Delays per week (log scale) →</text>`;
+  g += `<text transform="translate(13 ${(m.t + H - m.b) / 2}) rotate(-90)" font-size="13" text-anchor="middle" fill="var(--ink)">Minutes from ${st.cut}+ min incidents →</text>`;
+  g += `<text x="${m.l + 6}" y="${m.t + 14}" font-size="12" fill="var(--sev)">Rare but big</text><text x="${W - m.r - 6}" y="${H - m.b - 8}" font-size="12" text-anchor="end" fill="var(--freq)">Frequent, mostly small</text>`;
+  const hi = selStations(), order = S.map((_, i) => i).sort((a, b) => hi.has(a) - hi.has(b));
+  for (const i of order) { const on = hi.has(i);
+    g += `<circle data-s="${i}" cx="${lx(S[i].perWk)}" cy="${ly(S[i].share)}" r="${on ? 5.5 : 4}" fill="${on ? "var(--freq)" : "var(--muted)"}" fill-opacity="${on ? .95 : .35}" stroke="var(--bg)" stroke-width="1"><title>${esc(ST[i].label)} (${LINEN[ST[i].line]}): ${S[i].perWk.toFixed(1)}/week, ${pct(S[i].share)} from big incidents</title></circle>`; }
+  const lab = new Set([...S.map((x, i) => [x.perWk, i]).sort((a, b) => b[0] - a[0]).slice(0, 3).map(a => a[1]), ...S.map((x, i) => [x.share * (x.perWk > 1 ? 1 : 0), i]).sort((a, b) => b[0] - a[0]).slice(0, 2).map(a => a[1])]);
+  if (st.sel.type === "station" || st.sel.type === "cell") lab.add([...hi][0]);
+  for (const i of lab) { const x = lx(S[i].perWk), y = ly(S[i].share), right = x > W * .7;
+    g += `<text x="${x + (right ? -8 : 8)}" y="${y + 4}" font-size="12" text-anchor="${right ? "end" : "start"}" fill="var(--ink)">${esc(ST[i].label)}</text>`; }
+  g += `<rect id="brush" x="0" y="0" width="0" height="0" fill="var(--freq)" fill-opacity=".12" stroke="var(--freq)" visibility="hidden"/>`;
+  sc.innerHTML = g;
+}
+let drag = null;
+const pt = ev => { const r = sc.getBoundingClientRect(); return [ev.clientX - r.left, ev.clientY - r.top]; };
+sc.addEventListener("pointerdown", ev => { drag = {a: pt(ev)}; sc.setPointerCapture(ev.pointerId); });
+sc.addEventListener("pointermove", ev => { if (!drag) return; const [x, y] = pt(ev), [ax, ay] = drag.a, b = document.getElementById("brush");
+  b.setAttribute("x", Math.min(x, ax)); b.setAttribute("y", Math.min(y, ay)); b.setAttribute("width", Math.abs(x - ax)); b.setAttribute("height", Math.abs(y - ay)); b.setAttribute("visibility", "visible"); });
+sc.addEventListener("pointerup", ev => { if (!drag) return; const [x, y] = pt(ev), [ax, ay] = drag.a; drag = null;
+  const {lx, ly} = scales;
+  if (Math.abs(x - ax) + Math.abs(y - ay) < 6) { let best = -1, bd = 14;
+    S.forEach((s, i) => { const d = Math.hypot(lx(s.perWk) - x, ly(s.share) - y); if (d < bd) { bd = d; best = i; } });
+    if (best >= 0) { st.sel = {type: "station", s: best}; let f = best*NC; for (let c = 0; c < NC; c++) if (C[best*NC + c].rec > C[f].rec) f = best*NC + c; st.focus = f; }
+    else st.sel = {type: "chronic"};
+  } else { const x0 = Math.min(x, ax), x1 = Math.max(x, ax), y0 = Math.min(y, ay), y1 = Math.max(y, ay), set = new Set();
+    S.forEach((s, i) => { const px = lx(s.perWk), py = ly(s.share); if (px >= x0 && px <= x1 && py >= y0 && py <= y1) set.add(i); });
+    st.sel = set.size ? {type: "stations", set} : {type: "chronic"}; }
+  render(); });
+
+// ---- cause bars
+function drawBars() {
+  const inSel = Array(CAUSES.length).fill(0), rest = Array(CAUSES.length).fill(0);
+  C.forEach((_, k) => { const on = selected(k); for (const e of cells[k]) (on ? inSel : rest)[e[4]] += st.mode === "ev" ? 1 : e[3]; });
+  const a = inSel.reduce((x, y) => x + y, 0) || 1, b = rest.reduce((x, y) => x + y, 0) || 1, mx2 = Math.max(...inSel.map(v => v / a), ...rest.map(v => v / b));
+  const q = st.sel, n = C.filter((_, k) => selected(k)).reduce((t, x) => t + x.n, 0);
+  const name = q.type === "chronic" ? `the ${C.filter(x => x.rec >= st.T).length} chronic squares` : q.type === "cell" ? cellName(Math.floor(q.i / NC), q.i % NC) : q.type === "station" ? `${ST[q.s].label} (${LINEN[ST[q.s].line]})` : `${q.set.size} selected stations`;
+  document.getElementById("cTitle").textContent = `What causes delays at ${name}`;
+  document.getElementById("kSel").textContent = `Selection (${n.toLocaleString()} delays)`;
+  document.getElementById("bars").innerHTML = CAUSES.map((c, i) => `<div class="nm">${esc(c)}</div><div class="tr"><i style="width:${(inSel[i] / a / mx2 * 100).toFixed(1)}%;background:var(--freq)"></i><i style="width:${(rest[i] / b / mx2 * 100).toFixed(1)}%;background:var(--rule)"></i></div><div class="v">${pct(inSel[i] / a)}<br><span style="color:var(--muted)">${pct(rest[i] / b)}</span></div>`).join("");
+}
+
+// ---- weekly strip
+function drawStrip() {
+  const k = st.focus, x = C[k], s = Math.floor(k / NC), c = k % NC, half = Math.floor(NW / 2);
+  let h1 = 0, h2 = 0; x.wmax.forEach((_, w) => w < half ? h1++ : h2++);
+  document.getElementById("sTitle").textContent = `Week by week: ${cellName(s, c)}`;
+  document.getElementById("sNote").innerHTML = `Delay in <b class="f">${x.wmax.size} of ${NW}</b> weeks: ${pct(h1 / half)} in the first half, ${pct(h2 / (NW - half))} in the second. Orange weeks had a ${st.cut}+ min incident.`;
+  const fmt = s => new Date(s + "T12:00").toLocaleDateString("en-CA", {month: "short", year: "numeric"});
+  const row = (a, b, name, share) => { let g = ""; for (let w = a; w < b; w++) { const v = x.wmax.get(w) || 0; g += `<i class="${v >= st.cut ? "b" : v > 0 ? "d" : ""}" title="Week of ${D.meta.weeks[w]}${v ? `: longest delay ${v} min` : ": no delay"}"></i>`; }
+    return `<div class="half"><b>${name} ${pct(share)}<span>${fmt(D.meta.weeks[a])} – ${fmt(D.meta.weeks[b - 1])}</span></b><div class="cells">${g}</div></div>`; };
+  document.getElementById("strip").innerHTML = row(0, half, "1st half", h1 / half) + row(half, NW, "2nd half", h2 / (NW - half));
+}
+
+function render() { figs(); drawMatrix(); drawScatter(); drawBars(); drawStrip();
+  document.getElementById("chronicBtn").setAttribute("aria-pressed", st.sel.type === "chronic"); }
+document.getElementById("tSlider").addEventListener("input", e => { st.T = +e.target.value; document.getElementById("tOut").textContent = pct(st.T); compute(); render(); });
+document.getElementById("cutSel").addEventListener("change", e => { st.cut = +e.target.value; compute(); render(); });
+document.getElementById("sortSel").addEventListener("change", e => { st.sort = e.target.value; drawMatrix(); });
+document.getElementById("cMode").addEventListener("change", e => { st.mode = e.target.value; drawBars(); });
+document.getElementById("chronicBtn").addEventListener("click", () => { st.sel = {type: "chronic"}; render(); });
+compute(); render();
+const ro = new ResizeObserver(() => { drawMatrix(); drawScatter(); }); ro.observe(mx.parentElement); ro.observe(sc);
+}
+</script>
+</body>
+</html>
