@@ -4,7 +4,7 @@ A linked-view visual analytics tool for TTC subway delay data (STA2555H Informat
 
 Delay problems come in two kinds: **chronic** ones that recur at the same station and time week after week, and **incidental** ones, rare large incidents. They need different responses, and totals and averages blur them together. This tool shows them side by side.
 
-**Live tool:** https://<your-username>.github.io/<repo-name>/
+**Live tool:** https://rallan-vijval.github.io/ttc-chronic-delays/
 
 ## What's here
 
