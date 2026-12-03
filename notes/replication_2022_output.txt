@@ -1,0 +1,51 @@
+2022: 8,142 delay events, 51 complete weeks, 74 of 74 station-lines present
+2025-26: 15,384 delay events, 86 weeks
+
+Rank agreement between periods (Spearman rho)
+  station, delays per week         0.78
+  station, total delay minutes     0.71
+  station, share from 20+ min      -0.00
+  cell, share of weeks with delay  0.80
+
+Chronic cells in 2025-26 (T=0.5): 32
+  also >= 0.5 in 2022: 19   >= 0.4: 27   median 2022 share of weeks: 0.58
+  median 2022 share of weeks for all other cells: 0.12
+  overlap of the 32 most recurrent cells in each period: 19
+
+               key          col  2025-26 %  2022 %
+        FINCH (YU)  Wkdy Midday       83.0    84.0
+      KIPLING (BD)  Wkdy Midday       81.0    75.0
+      KENNEDY (BD)  Wkdy Midday       79.0    82.0
+      KIPLING (BD) Wkdy Morning       78.0    63.0
+        BLOOR (YU)  Wkdy Midday       77.0    63.0
+     EGLINTON (YU) Wkdy Morning       76.0    92.0
+        FINCH (YU) Wkdy Morning       76.0    75.0
+    GREENWOOD (BD) Wkdy Morning       74.0    63.0
+      COXWELL (BD)  Wkdy Midday       73.0    57.0
+        BLOOR (YU) Wkdy PM peak       72.0    39.0
+      KENNEDY (BD) Wkdy Morning       69.0    59.0
+      KENNEDY (BD) Wkdy Evening       65.0    57.0
+        UNION (YU)  Wkdy Midday       64.0    37.0
+VICTORIA PARK (BD)  Wkdy Midday       64.0    41.0
+       WILSON (YU)  Wkdy Midday       63.0    59.0
+        YONGE (BD)  Wkdy Midday       63.0    43.0
+      KIPLING (BD) Wkdy PM peak       62.0    45.0
+          VMC (YU)  Wkdy Midday       59.0    59.0
+      KIPLING (BD) Wkdy Evening       59.0    45.0
+        UNION (YU) Wkdy Morning       59.0    37.0
+     EGLINTON (YU)  Wkdy Midday       59.0    78.0
+        FINCH (YU) Wkdy PM peak       59.0    78.0
+     ST CLAIR (YU)  Wkdy Midday       59.0    35.0
+      KENNEDY (BD) Wkdy PM peak       58.0    45.0
+     DONLANDS (BD)  Wkdy Midday       57.0    41.0
+       WARDEN (BD)  Wkdy Midday       57.0    59.0
+        BLOOR (YU) Wkdy Morning       57.0    41.0
+        FINCH (YU) Wkdy Evening       55.0    67.0
+       WILSON (YU) Wkdy Morning       55.0    63.0
+   DAVISVILLE (YU)  Wkdy Midday       53.0    45.0
+        BLOOR (YU) Wkdy Evening       52.0    53.0
+    ST GEORGE (BD)  Wkdy Midday       50.0    27.0
+
+Top 5 stations by share from big incidents:
+  2025-26: WOODBINE (BD), ISLINGTON (BD), OLD MILL (BD), VICTORIA PARK (BD), SHEPPARD WEST (YU)
+  2022:    JANE (BD), RUNNYMEDE (BD), WOODBINE (BD), DUFFERIN (BD), ISLINGTON (BD)
