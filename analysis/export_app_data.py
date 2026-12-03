@@ -1,4 +1,4 @@
-"""Export compact event data for the interactive tool (app/data.js)."""
+"""Export compact event data for the interactive tool (docs/data.js)."""
 import json, sys, os
 sys.path.insert(0, os.path.dirname(__file__))
 from clean import load, COLS, ROOT
@@ -43,6 +43,6 @@ data = {"meta": {"source": "Toronto Open Data, TTC Subway Delay Data (Jan 2025 -
                          "Dundas->TMU and Eglinton West->Cedarvale merged."},
         "stations": stations,
         "events": rows}   # [station, col, week, minutes, cause]
-out = ROOT / "app" / "data.js"
+out = ROOT / "docs" / "data.js"
 out.write_text("window.TTC_DATA = " + json.dumps(data, separators=(",", ":")) + ";\n")
 print(len(stations), "stations,", len(rows), "events,", round(out.stat().st_size/1024), "KB")
