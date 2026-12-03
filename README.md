@@ -1,4 +1,4 @@
-# Separating Chronic from Incidental Delays
+# Project - Separating Chronic from Incidental Delays
 
 A linked-view visual analytics tool for TTC subway delay data (STA2555H Information Visualization, University of Toronto).
 
