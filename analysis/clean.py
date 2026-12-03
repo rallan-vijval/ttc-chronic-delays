@@ -17,7 +17,10 @@ RENAMES = {"DUNDAS": "TMU", "EGLINTON WEST": "CEDARVALE"}
 
 
 def load(path=SRC, renames=RENAMES, min_records=MIN_RECORDS):
-    df = pd.read_csv(path) if str(path).endswith(".csv") else pd.read_excel(path)
+    if str(path).endswith(".csv"):
+        df = pd.read_csv(path)
+    else:  # older yearly files have one sheet per month
+        df = pd.concat(pd.read_excel(path, sheet_name=None).values(), ignore_index=True)
     df["dt"] = pd.to_datetime(df["Date"].astype(str).str[:10] + " " + df["Time"].astype(str))
     s = df["Station"].str.upper().str.strip()
     is_station = s.str.contains(r"\sSTAT")                       # drops yards and line-wide rows
