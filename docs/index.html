@@ -30,7 +30,9 @@ h2{font-size:21px;line-height:1.15}
 .figs span{color:var(--muted);font-size:14px;line-height:1.35;display:block;margin-top:4px}
 .f{color:var(--freq)}.s{color:var(--sev)}
 .figs b.pair{white-space:normal;font-size:clamp(22px,2.4vw,28px);line-height:1.15}
-.figs b.pair span{white-space:nowrap}
+.figs b.pair span{display:inline;white-space:nowrap;font-size:inherit;margin:0}
+.figs b.pair span.f{color:var(--freq)}
+.figs b.pair span.s{color:var(--sev)}
 .controls{display:flex;flex-wrap:wrap;gap:10px 22px;align-items:center;margin:22px 0 0;padding:12px 14px;background:var(--panel);border-radius:8px}
 .controls label{font-size:15px;display:flex;align-items:center;gap:8px}
 input[type=range]{width:150px;accent-color:var(--freq);height:28px}
@@ -42,6 +44,12 @@ button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var
 .grid{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:28px;margin-top:22px;align-items:start}
 .card{border-top:2px solid var(--ink);padding-top:10px}
 .card p.note{color:var(--muted);font-size:14px;margin:4px 0 8px}
+.legend{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;font-size:13px;color:var(--muted);margin:4px 0 2px}
+.legend .ramp{display:flex;align-items:center;gap:3px}
+.legend .sw{width:22px;height:13px;border-radius:2px;display:inline-block;background:var(--cell0);position:relative;overflow:hidden}
+.legend .sw i{position:absolute;inset:0;background:var(--freq)}
+.legend .ol{outline:1.5px solid var(--sel);outline-offset:-2px}
+.hint{font-size:14px;color:var(--muted);margin:0 0 8px}
 .readout{font-size:14px;min-height:2.6em;color:var(--muted);margin:2px 0 6px}
 .readout b{color:var(--ink)}
 .right{display:grid;gap:26px;position:sticky;top:12px}
@@ -90,7 +98,8 @@ details ul{color:var(--muted);max-width:80ch}
 <main class="band" style="padding-top:0"><div class="wrap grid">
  <section class="card">
   <h2>Where and when delays recur</h2>
-  <p class="note">Darker = delay in more weeks. Outlined squares are chronic. Rows follow each line in track order.</p>
+  <p class="note">Each square: one station at one time of the week. Rows follow each line in track order. Times: AM rush 5–9 am, midday 9 am–4 pm, PM rush 4–7 pm, evening 7–11 pm, night 11 pm–5 am.</p>
+  <div class="legend" id="legend"></div>
   <div class="readout" id="mxRead">Hover a square for details.</div>
   <svg id="mx" role="img" aria-label="Matrix of stations by time slot, shaded by share of weeks with a delay"></svg>
  </section>
@@ -102,7 +111,8 @@ details ul{color:var(--muted);max-width:80ch}
   </section>
   <section class="card">
    <h2 id="cTitle">What causes them</h2>
-   <div class="key"><span><i style="background:var(--freq)"></i><span id="kSel">Selection</span></span><span><i style="background:var(--rule)"></i>Rest of subway</span>
+   <p class="hint">Blue = your selection. Grey = everything else in the dashboard (all other stations and times on Lines 1, 2 and 4). Blue longer than grey means that cause is more common than usual in your selection.</p>
+   <div class="key"><span><i style="background:var(--freq)"></i><span id="kSel">Selection</span></span><span><i style="background:var(--rule)"></i><span id="kRest">Everything else</span></span>
     <label for="cMode" style="margin-left:auto">Share of <select id="cMode"><option value="ev">delay events</option><option value="min">delay minutes</option></select></label></div>
    <div class="bars" id="bars"></div>
   </section>
@@ -130,7 +140,7 @@ details ul{color:var(--muted);max-width:80ch}
 <script>
 {
 const D = window.TTC_DATA, ST = D.stations, NW = D.meta.weeks.length, NC = D.meta.cols.length, CAUSES = D.meta.causes;
-const COLN = ["Morning","Midday","PM peak","Evening","Night"], SHORT = ["Morn","Mid","PM","Eve","Night"], HOURS = ["5–9 am","9 am–4 pm","4–7 pm","7–11 pm","11 pm–5 am"];
+const COLN = ["AM rush","Midday","PM rush","Evening","Night"], SHORT = ["AM rush","Midday","PM rush","Evening","Night"], TINY = ["AM","Mid","PM","Eve","Ngt"], HSHORT = ["5–9","9–4","4–7","7–11","11–5"], HOURS = ["5–9 am","9 am–4 pm","4–7 pm","7–11 pm","11 pm–5 am"];
 const LINEC = {YU:"var(--yu)", BD:"var(--bd)", SHP:"var(--shp)"}, LINEN = {YU:"Line 1", BD:"Line 2", SHP:"Line 4"};
 const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const pct = (x, d=0) => (100*x).toFixed(d) + "%";
@@ -179,12 +189,12 @@ function rowOrder() {
 }
 function drawMatrix() {
   const W = mx.clientWidth || 600, rows = rowOrder(), narrow = W < 520;
-  const lab = narrow ? 112 : 150, gap = 8, cw = Math.max(16, (W - lab - gap - 4) / NC), rh = 13, top = 38;
+  const lab = narrow ? 112 : 150, gap = 8, cw = Math.max(16, (W - lab - gap - 4) / NC), rh = 13, top = 50, wide = cw >= 46;
   const H = top + rows.reduce((a, r) => a + (r.head ? 22 : rh), 0) + 4;
   mx.setAttribute("viewBox", `0 0 ${W} ${H}`); mx.style.height = H + "px";
   const cx = c => lab + c * cw + (c >= 5 ? gap : 0);
   let g = `<text x="${cx(0)}" y="12" font-size="13" font-weight="600" fill="var(--ink)">Weekday</text><text x="${cx(5)}" y="12" font-size="13" font-weight="600" fill="var(--ink)">Weekend</text>`;
-  for (let c = 0; c < NC; c++) g += `<text x="${cx(c) + cw/2}" y="30" font-size="12" text-anchor="middle" fill="var(--muted)">${narrow ? SHORT[c%5].slice(0,2) : SHORT[c%5]}<title>${HOURS[c%5]}</title></text>`;
+  for (let c = 0; c < NC; c++) g += `<text x="${cx(c) + cw/2}" y="29" font-size="${wide ? 12 : 11}" text-anchor="middle" fill="var(--ink)">${wide ? SHORT[c%5] : TINY[c%5]}<title>${COLN[c%5]}, ${HOURS[c%5]}</title></text><text x="${cx(c) + cw/2}" y="43" font-size="11" text-anchor="middle" fill="var(--muted)">${HSHORT[c%5]}</text>`;
   let y = top, anySel = st.sel.type !== "chronic", hi = selStations();
   for (const r of rows) {
     if (r.head) { g += `<rect x="0" y="${y + 6}" width="4" height="12" fill="${LINECOL(r.head)}"/><text x="9" y="${y + 16}" font-size="13" font-weight="600" fill="var(--ink)">${LINEN[r.head]}</text>`; y += 22; continue; }
@@ -268,6 +278,7 @@ function drawBars() {
   const name = q.type === "chronic" ? `the ${C.filter(x => x.rec >= st.T).length} chronic squares` : q.type === "cell" ? cellName(Math.floor(q.i / NC), q.i % NC) : q.type === "station" ? `${ST[q.s].label} (${LINEN[ST[q.s].line]})` : `${q.set.size} selected stations`;
   document.getElementById("cTitle").textContent = `What causes delays at ${name}`;
   document.getElementById("kSel").textContent = `Selection (${n.toLocaleString()} delays)`;
+  document.getElementById("kRest").textContent = `Everything else (${(D.events.length - n).toLocaleString()} delays)`;
   document.getElementById("bars").innerHTML = CAUSES.map((c, i) => `<div class="nm">${esc(c)}</div><div class="tr"><i style="width:${(inSel[i] / a / mx2 * 100).toFixed(1)}%;background:var(--freq)"></i><i style="width:${(rest[i] / b / mx2 * 100).toFixed(1)}%;background:var(--rule)"></i></div><div class="v">${pct(inSel[i] / a)}<br><span style="color:var(--muted)">${pct(rest[i] / b)}</span></div>`).join("");
 }
 
@@ -283,7 +294,11 @@ function drawStrip() {
   document.getElementById("strip").innerHTML = row(0, half, "1st half", h1 / half) + row(half, NW, "2nd half", h2 / (NW - half));
 }
 
-function render() { figs(); drawMatrix(); drawScatter(); drawBars(); drawStrip();
+function legend() {
+  const op = r => Math.min(1, 0.06 + r * 1.25).toFixed(3);
+  document.getElementById("legend").innerHTML = `<span>Weeks with a delay:</span><span class="ramp">${[0.02, 0.2, 0.4, 0.6, 0.8].map(r => `<span class="sw" title="${pct(r)} of weeks"><i style="opacity:${op(r)}"></i></span>`).join("")}</span><span>rarely → almost every week</span><span><span class="sw ol"><i style="opacity:${op(.7)}"></i></span> outlined = chronic (delay in ${pct(st.T)}+ of weeks)</span>`;
+}
+function render() { legend(); figs(); drawMatrix(); drawScatter(); drawBars(); drawStrip();
   document.getElementById("chronicBtn").setAttribute("aria-pressed", st.sel.type === "chronic"); }
 document.getElementById("tSlider").addEventListener("input", e => { st.T = +e.target.value; document.getElementById("tOut").textContent = pct(st.T); compute(); render(); });
 document.getElementById("cutSel").addEventListener("change", e => { st.cut = +e.target.value; compute(); render(); });
