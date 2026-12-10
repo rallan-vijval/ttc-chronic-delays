@@ -1,0 +1,156 @@
+% ============================================================
+% Separating Chronic from Incidental Delays
+% STA2555H final paper - ACM sigconf two-column template
+% Compile with pdfLaTeX (Overleaf default). Bibliography: BibTeX.
+% ============================================================
+\documentclass[sigconf,nonacm]{acmart}
+
+\usepackage{booktabs}   % nicer tables
+\usepackage{xcolor}
+\definecolor{freq}{HTML}{1F5FA8}   % blue: how often (chronic)
+\definecolor{sev}{HTML}{C2410C}    % orange: big incidents (incidental)
+
+% Placeholder for sections not written yet (delete when done)
+\newcommand{\draftnote}[1]{\textcolor{gray}{\textit{[#1]}}}
+
+\begin{document}
+
+\title{Separating Chronic from Incidental Delays}
+\subtitle{A Linked-View Visual Analytics System for TTC Subway Data}
+
+\author{Vijval Rallan}
+\affiliation{%
+  \institution{University of Toronto}
+  \department{Master of Science in Applied Computing}
+  \city{Toronto}
+  \state{Ontario}
+  \country{Canada}}
+\email{vijvalrallan@gmail.com}
+
+% ------------------------------------------------------------
+% ABSTRACT (Rule 5: context -> gap -> "here we" -> results -> why it matters)
+% ------------------------------------------------------------
+\begin{abstract}
+\draftnote{Abstract: written last, about 150 words.}
+\end{abstract}
+
+\keywords{Visual analytics, public transit, delay data, recurrence, linked views, design study}
+
+% ------------------------------------------------------------
+% TEASER (Fig. 1): the dashboard, views labelled A--D
+% ------------------------------------------------------------
+\begin{teaserfigure}
+  \includegraphics[width=\textwidth]{figs/teaser.png}
+  \caption{The dashboard with one cell selected: Kipling (Line~2), weekday midday.
+  (A)~Recurrence matrix: one row per station, one column per time slot, shaded by the share of the 86 weeks with at least one delay; outlined cells are chronic (delay in at least half of the weeks); rows here are sorted by recurrence.
+  (B)~Frequency--severity scatter: one dot per station, delays per week (log scale) against the share of delay minutes from incidents of 20+ minutes.
+  (C)~Causes of the selected delays (blue) against everything else (grey).
+  (D)~Weekly strip for the selection, one row per half of the data.
+  Kipling midday had a delay in 70 of 86 weeks, and 47\% of those delays were operations and staff codes, against 14\% elsewhere.}
+  \Description{A four-panel dashboard. Left: a grid of stations by time slots in shades of blue, with Kipling weekday midday outlined in orange. Top middle: a scatter plot with Kipling far right. Bottom middle: two rows of small squares, one per week. Right: paired horizontal bars of delay causes.}
+  \label{fig:teaser}
+\end{teaserfigure}
+
+\maketitle
+
+% ============================================================
+\section{Introduction}
+\label{sec:intro}
+% Outline (one sentence per paragraph):
+% P1 Agencies and outside analysts rank trouble spots by total delay, but two
+%    stations can have the same total for opposite reasons (Kipling vs Woodbine).
+% P2 These need different responses (fix a routine vs prepare for incidents);
+%    public analysts only have the incident log to tell them apart.
+% P3 Gap: prior work separates recurring vs random delay for buses with GPS data;
+%    public TTC dashboards show totals and averages. None does the split for
+%    subway incident logs, checks it persists, or shows it visually.
+% P4 Contributions (bulleted list).
+\draftnote{Introduction: to be written next.}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\columnwidth]{figs/fig_top10.pdf}
+  \caption{The ten stations with the most delay minutes (line number in brackets). Labels give the share of minutes from incidents of 20+ minutes and the number of chronic cells. Three of the ten (bold) get most of their minutes from big incidents, and two have no chronic cell at all: a ranking by totals mixes the two kinds of problem.}
+  \Description{Horizontal stacked bars for ten stations, blue for minutes from short delays and orange for minutes from 20+ minute incidents. Woodbine is mostly orange; Kipling is mostly blue.}
+  \label{fig:top10}
+\end{figure}
+
+% ============================================================
+\section{Related Work}
+\label{sec:related}
+% P1 Recurring vs random delay in transport research (Skabardonis; Wessel & Widener;
+%    Aemmer; Boudabbous): methods need schedules and GPS, which incident logs lack.
+% P2 Transit visual analytics (MetroBUX, BNVA, Rajendran, Leung): propagation,
+%    uncertainty, maps; not whether a problem keeps recurring.
+% P3 Public TTC dashboards: totals, averages, causes; frequency and severity
+%    never shown together for the same place.
+\draftnote{Related work.}
+
+% ============================================================
+\section{Data and Task Abstraction}
+\label{sec:data}
+% P1 Data: Jan 2025 - Aug 2026, 74 station-lines, 86 weeks, 15,384 delays; Lines 5/6 excluded.
+% P2 Requirements R1-R7 from 10 public documents (precedent: Rajendran et al.);
+%    compact table mapping requirement -> view.
+\draftnote{Data and task abstraction, with a compact requirements table.}
+
+% ============================================================
+\section{Separating Chronic from Incidental}
+\label{sec:definition}
+% P1 Unit = cell (station x weekday/weekend x 5 slots); chronic = delay in >= 50% of weeks;
+%    severity = share of minutes from 20+ min incidents.
+% P2 Split-half check: ~80% of chronic cells stay chronic; frequency repeats (rho ~0.9),
+%    severity does not (rho ~0.1-0.2). The asymmetry is the core finding.
+\draftnote{Definition and split-half check.}
+
+% ============================================================
+\section{Design}
+\label{sec:design}
+% P1 Overview: four linked views, one shared selection (Fig. 1).
+% P2 (A) Recurrence matrix; chosen over a map.
+% P3 (B) Frequency-severity scatter; position for both measures, log x.
+% P4 (C) Cause bars and (D) weekly strip.
+\draftnote{Design: one paragraph per view, each tied to requirements and an alternative.}
+
+% ============================================================
+\section{Evaluation}
+\label{sec:eval}
+\subsection{Persistence across 2018--2024}
+\draftnote{Replication results.}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\columnwidth]{figs/fig_stability.pdf}
+  \caption{How well each earlier year's ranking matches January 2025 -- August 2026 (Spearman $\rho$). How often a station and time slot has a delay repeats every year ($\rho$ 0.75--0.85); total minutes repeats a little less well; average delay length and the share of minutes from big incidents barely repeat.}
+  \Description{Line chart of rank agreement by year, 2018 to 2024. The blue and dark lines stay near 0.8; the two orange lines stay between minus 0.13 and 0.47.}
+  \label{fig:stability}
+\end{figure}
+
+\subsection{What a Totals Ranking Hides}
+\draftnote{Evaluation B.}
+
+\subsection{Usage Scenarios}
+\draftnote{Kipling and Woodbine.}
+
+\subsection{Validation by Level}
+\draftnote{Nested-model summary.}
+
+% ============================================================
+\section{Discussion, Limitations and Future Work}
+\label{sec:discussion}
+\draftnote{Discussion; limitations (no target-user study, stated with the reason); future work.}
+
+% ============================================================
+\section{Conclusion}
+\label{sec:conclusion}
+\draftnote{Three or four sentences.}
+
+% ------------------------------------------------------------
+\bibliographystyle{ACM-Reference-Format}
+\bibliography{references}
+
+% Temporary: list every reference so the bibliography can be checked.
+% Remove this line once the text cites them.
+\nocite{*}
+
+\end{document}
