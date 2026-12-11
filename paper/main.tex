@@ -85,15 +85,15 @@ The tool runs in a browser and is public at \url{https://rallan-vijval.github.io
 
 \textbf{Data.} We use the City of Toronto's TTC subway delay log~\cite{toronto2026data} from January 2025 to August 2026, keeping the 15,384 records with a delay of more than zero minutes. Each record has a date, time, station, line, delay length and one of about 140 cause codes, which we group into nine cause groups (Appendix~\ref{app:causes}). We keep the 74 station--line pairs on Lines~1, 2 and~4 with at least 100 records, merge the two stations renamed in December 2025, and drop the partial first and last weeks, leaving 86 complete weeks. Lines~5 and~6 are light rail with a separate log and too short a history.
 
-\textbf{Requirements.} We had no access to TTC staff or to the analysts we design for, so, following Rajendran et al.~\cite{rajendran2025dontstop}, who derived their questions from concerns raised across the literature, we derived requirements from ten recent public documents: advocate analyses, data journalism, news coverage of TTC board reports and an existing dashboard (Appendix~\ref{app:sources}). We recorded each concrete finding or complaint, turned it into the question an analyst would ask, and grouped the questions. For example, one source notes that disorderly-patron incidents happen about four times a day and mostly clear in under five minutes, while the most serious incidents happen about twice a month and last over an hour, yet both rank high by total hours; this becomes R1. Table~\ref{tab:req} lists the seven requirements and the views that serve them.
+\textbf{Requirements.} We had no access to TTC staff or to the analysts we design for, so, following Rajendran et al.~\cite{rajendran2025dontstop}, who derived their questions from concerns raised across the literature, we derived requirements from ten recent public documents: advocate analyses, data journalism, news coverage of TTC board reports and an existing dashboard (Appendix~\ref{app:sources}). We recorded each concrete finding or complaint, turned it into the question an analyst would ask, and grouped the questions. For example, one source notes that disorderly-patron incidents happen about four times a day and mostly clear in under five minutes, while the most serious incidents happen about twice a month and last over an hour, yet both rank high by total hours; this becomes R1. Table~\ref{tab:req} lists the seven requirements and the parts of the tool that serve them.
 
 \begin{table}[t]
-  \caption{Requirements and the views that serve them (A--D as in Figure~\ref{fig:teaser}).}
+  \caption{Requirements and the parts of the tool that serve them. A--D are the views in Figure~\ref{fig:teaser}; data notes is the section below the views that lists what the data cannot show.}
   \label{tab:req}
   \small
   \begin{tabularx}{\columnwidth}{@{}lXl@{}}
     \toprule
-    & The tool should\ldots & View \\
+    & The tool should\ldots & Served by \\
     \midrule
     R1 & show how often and how severe as separate measures for the same place and time & A, B \\
     R2 & show recurrence by station, day type and time slot, so repeat problems stand out & A \\
