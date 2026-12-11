@@ -13,17 +13,15 @@
 
 \begin{document}
 
-\title{Separating Chronic from Incidental Delays}
-\subtitle{A Linked-View Visual Analytics System for TTC Subway Data}
+\title[Separating Chronic from Incidental Delays]{Separating Chronic from Incidental Delays: A Linked-View Visual Analytics System for TTC Subway Delay Data}
 
 \author{Vijval Rallan}
 \affiliation{%
   \institution{University of Toronto}
-  \department{Master of Science in Applied Computing}
   \city{Toronto}
   \state{Ontario}
   \country{Canada}}
-\email{vijvalrallan@gmail.com}
+\email{vrallan@cs.toronto.edu}
 
 % ------------------------------------------------------------
 \begin{abstract}
@@ -201,31 +199,38 @@ The TTC's subway delay codes were grouped into nine groups: passenger behaviour 
 
 \section{Sensitivity of the Definition}
 \label{app:sens}
-\begin{tabular}{@{}lrrl@{}}
+
+\noindent\textit{Big-incident cut-off.} Share of delays and minutes above each cut-off, and how well station severity repeats between halves.
+
+\smallskip
+\noindent\begin{tabularx}{\columnwidth}{@{}Xrrr@{}}
 \toprule
-Big-incident cut-off & \% delays & \% minutes & Station severity $\rho$ \\
+Cut-off & \% delays & \% minutes & Severity $\rho$ \\
 \midrule
 10 min & 16.5 & 49.8 & 0.20--0.35 \\
 15 min & 8.3 & 37.3 & $-$0.01--0.16 \\
 20 min & 4.7 & 29.3 & 0.08--0.20 \\
 30 min & 2.1 & 21.3 & 0.10--0.18 \\
 \bottomrule
-\end{tabular}
+\end{tabularx}
+
+\medskip
+\noindent\textit{Chronic threshold.} Cells flagged at each threshold, and the share still flagged in the other half of the data.
 
 \smallskip
-\begin{tabular}{@{}lrl@{}}
+\noindent\begin{tabularx}{\columnwidth}{@{}Xrr@{}}
 \toprule
-Chronic threshold & Cells flagged & Still flagged in other half \\
+Threshold (share of weeks) & Cells flagged & Still flagged \\
 \midrule
-30\% of weeks & 131 & 72--81\% \\
+30\% & 131 & 72--81\% \\
 40\% & 63 & 75--80\% \\
 50\% & 32 & 80--83\% \\
 60\% & 17 & 64--78\% \\
 70\% & 10 & 75--90\% \\
 \bottomrule
-\end{tabular}
+\end{tabularx}
 
-\smallskip
-Split-half correlations are given for both splits (first versus second half; odd versus even weeks). Code and data: \url{https://github.com/rallan-vijval/ttc-chronic-delays}.
+\medskip
+\noindent Ranges cover both splits (first versus second half; odd versus even weeks). Tool: \url{https://rallan-vijval.github.io/ttc-chronic-delays/}. Code and data: \url{https://github.com/rallan-vijval/ttc-chronic-delays}.
 
 \end{document}
