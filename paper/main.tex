@@ -5,13 +5,11 @@
 % ============================================================
 \documentclass[sigconf,nonacm]{acmart}
 
-\usepackage{booktabs}   % nicer tables
+\usepackage{booktabs}
 \usepackage{xcolor}
+\usepackage{tabularx}
 \definecolor{freq}{HTML}{1F5FA8}   % blue: how often (chronic)
 \definecolor{sev}{HTML}{C2410C}    % orange: big incidents (incidental)
-
-% Placeholder for sections not written yet (delete when done)
-\newcommand{\draftnote}[1]{\textcolor{gray}{\textit{[#1]}}}
 
 \begin{document}
 
@@ -28,26 +26,21 @@
 \email{vijvalrallan@gmail.com}
 
 % ------------------------------------------------------------
-% ABSTRACT (Rule 5: context -> gap -> "here we" -> results -> why it matters)
-% ------------------------------------------------------------
 \begin{abstract}
-\draftnote{Abstract: written last, about 150 words.}
+Public dashboards of transit delays rank stations by total delay minutes or average delay length. These summaries mix two problems that need different responses: small delays that recur at the same station and time every week (chronic), and rare, long incidents (incidental). We present a linked-view visual analytics tool that separates the two for 15,384 Toronto subway delays logged between January 2025 and August 2026. The tool measures recurrence as the share of weeks in which a station and time slot has a delay, and severity as the share of delay minutes that come from incidents of 20 minutes or more, and links both to causes and to a week-by-week view. Recurrence is stable: on held-out weeks and in each of seven earlier years (2018--2024) the ranking of station--time cells repeats ($\rho$ = 0.75--0.85), while the severity ranking does not ($\rho \le$ 0.35). A ranking by total minutes blends the two: three of its top ten stations are driven by big incidents, and nine of the 17 stations with a chronic problem fall outside its top ten.
 \end{abstract}
 
 \keywords{Visual analytics, public transit, delay data, recurrence, linked views, design study}
 
-% ------------------------------------------------------------
-% TEASER (Fig. 1): the dashboard, views labelled A--D
-% ------------------------------------------------------------
 \begin{teaserfigure}
   \includegraphics[width=\textwidth]{figs/teaser.png}
-  \caption{The dashboard with one cell selected: Kipling (Line~2), weekday midday.
-  (A)~Recurrence matrix: one row per station, one column per time slot, shaded by the share of the 86 weeks with at least one delay; outlined cells are chronic (delay in at least half of the weeks); rows here are sorted by recurrence.
+  \caption{The tool with one cell selected: Kipling (Line~2), weekday midday.
+  (A)~Recurrence matrix: one row per station, one column per day type and time slot, shaded by the share of the 86 weeks with at least one delay; outlined cells are chronic (a delay in at least half of the weeks). Rows are sorted by recurrence here.
   (B)~Frequency--severity scatter: one dot per station, delays per week (log scale) against the share of delay minutes from incidents of 20+ minutes.
-  (C)~Causes of the selected delays (blue) against everything else (grey).
+  (C)~Causes of the selected delays (blue) against all other delays (grey).
   (D)~Weekly strip for the selection, one row per half of the data.
-  Kipling midday had a delay in 70 of 86 weeks, and 47\% of those delays were operations and staff codes, against 14\% elsewhere.}
-  \Description{A four-panel dashboard. Left: a grid of stations by time slots in shades of blue, with Kipling weekday midday outlined in orange. Top middle: a scatter plot with Kipling far right. Bottom middle: two rows of small squares, one per week. Right: paired horizontal bars of delay causes.}
+  Kipling midday had a delay in 70 of 86 weeks, and 47\% of its delays carry operations and staff codes, against 14\% elsewhere.}
+  \Description{A four-panel dashboard. Left: a grid of stations by time slots in shades of blue, with Kipling weekday midday framed in orange. Middle top: a scatter plot of stations. Middle bottom: two rows of small squares, one per week. Right: paired horizontal bars of delay causes.}
   \label{fig:teaser}
 \end{teaserfigure}
 
@@ -56,21 +49,24 @@
 % ============================================================
 \section{Introduction}
 \label{sec:intro}
-% Outline (one sentence per paragraph):
-% P1 Agencies and outside analysts rank trouble spots by total delay, but two
-%    stations can have the same total for opposite reasons (Kipling vs Woodbine).
-% P2 These need different responses (fix a routine vs prepare for incidents);
-%    public analysts only have the incident log to tell them apart.
-% P3 Gap: prior work separates recurring vs random delay for buses with GPS data;
-%    public TTC dashboards show totals and averages. None does the split for
-%    subway incident logs, checks it persists, or shows it visually.
-% P4 Contributions (bulleted list).
-\draftnote{Introduction: to be written next.}
+
+When people ask where the Toronto subway is least reliable, the usual answer is a ranking: the stations with the most delay minutes, or the longest average delay. Figure~\ref{fig:top10} shows the ten stations with the most delay minutes from January 2025 to August 2026. Kipling and Woodbine are both on the list, for opposite reasons. Kipling has a delay at weekday midday in 70 of 86 weeks, nearly all of them short. Woodbine has fewer than two delays a week, but 69\% of its delay minutes come from a handful of incidents longer than 20 minutes, one of which, logged for ice and snow, lasted 827 minutes.
+
+These are different problems and need different responses. A delay that recurs at the same station and time each week points to something routine, such as how trains and crews are turned at a terminal, which an agency can investigate and fix. A rare, long incident points to incident response and resilience. We call the first kind \emph{chronic} and the second \emph{incidental}. Transportation research makes the same distinction for road congestion and buses~\cite{skabardonis2003measuring,wessel2017discovering,aemmer2022measurement,boudabbous2025platform}, but those methods need schedules and vehicle positions. Analysts outside the Toronto Transit Commission (TTC), such as transit advocates, journalists, councillors' staff and researchers, have only the public incident log~\cite{toronto2026data}, and the public dashboards built on it report totals and averages~\cite{bains2026ttcdelay,asvath2025smarttransit}.
+
+This paper asks whether the two kinds of delay can be told apart in the public log, and whether a visualization can make the difference visible. Our contributions are:
+\begin{itemize}
+  \item a \textbf{task abstraction} for analysts who work from public delay data, with seven requirements traced to ten public documents (\S\ref{sec:data});
+  \item a \textbf{definition of chronic and incidental delay} that needs only the incident log, together with evidence that it persists on held-out weeks and across seven earlier years (\S\ref{sec:definition}, \S\ref{sec:persist});
+  \item a \textbf{four-view linked design} that shows recurrence, severity, causes and weekly persistence for any selection (\S\ref{sec:design});
+  \item an analysis of \textbf{what a totals ranking hides}, with two usage scenarios (\S\ref{sec:totals}, \S\ref{sec:scenarios}).
+\end{itemize}
+The tool runs in a browser and is public at \url{https://rallan-vijval.github.io/ttc-chronic-delays/}.
 
 \begin{figure}[t]
   \centering
   \includegraphics[width=\columnwidth]{figs/fig_top10.pdf}
-  \caption{The ten stations with the most delay minutes (line number in brackets). Labels give the share of minutes from incidents of 20+ minutes and the number of chronic cells. Three of the ten (bold) get most of their minutes from big incidents, and two have no chronic cell at all: a ranking by totals mixes the two kinds of problem.}
+  \caption{The ten stations with the most delay minutes (line number in brackets). Labels give the share of minutes from incidents of 20+ minutes and the number of chronic cells. Three of the ten (bold) get at least half of their minutes from big incidents, and two have no chronic cell: a ranking by total minutes mixes the two kinds of problem.}
   \Description{Horizontal stacked bars for ten stations, blue for minutes from short delays and orange for minutes from 20+ minute incidents. Woodbine is mostly orange; Kipling is mostly blue.}
   \label{fig:top10}
 \end{figure}
@@ -78,79 +74,158 @@
 % ============================================================
 \section{Related Work}
 \label{sec:related}
-% P1 Recurring vs random delay in transport research (Skabardonis; Wessel & Widener;
-%    Aemmer; Boudabbous): methods need schedules and GPS, which incident logs lack.
-% P2 Transit visual analytics (MetroBUX, BNVA, Rajendran, Leung): propagation,
-%    uncertainty, maps; not whether a problem keeps recurring.
-% P3 Public TTC dashboards: totals, averages, causes; frequency and severity
-%    never shown together for the same place.
-\draftnote{Related work.}
+
+\textbf{Recurring versus random delay.} Traffic engineering separates recurrent from non-recurrent congestion on freeways~\cite{skabardonis2003measuring}. For buses, Wessel and Widener located schedule padding and random delay on Toronto's surface network~\cite{wessel2017discovering}; Aemmer et al. split delay into systematic and stochastic parts from changes in schedule deviation between stops~\cite{aemmer2022measurement}; and Boudabbous et al. mapped systematic and stochastic deviations for Montreal buses on hexagon maps~\cite{boudabbous2025platform}. All of these need a schedule and real-time vehicle positions. An incident log has neither, so we define chronic by persistence across weeks instead. Work on Montreal's subway also shows that incident logs can misstate delay length compared with train-position data~\cite{abolfazli2024thesis}, a limit we return to in \S\ref{sec:discussion}.
+
+\textbf{Transit visual analytics.} MetroBUX explores the uncertainty of bus arrival times with linked map, temporal and trip views~\cite{xiao2024metrobux}, and BNVA supports bus-network redesign~\cite{weng2021bnva}; both draw requirements from domain experts and evaluate with case studies and expert interviews. Rajendran et al. visualize how disruptions spread through the Dutch railway network, using a calendar heatmap for when the network was disrupted~\cite{rajendran2025dontstop}. Leung et al. mine Winnipeg bus data for late departures and show their count and their severity separately, using the same five time-of-day slots we use~\cite{leung2023visual}. None of these asks whether a problem at a given place and time keeps coming back, or tests that what it shows persists in data it was not built from.
+
+\textbf{Public TTC dashboards.} TTC Delay Analytics~\cite{bains2026ttcdelay} covers all modes since 2014, with a frequency/time toggle, average incident length and per-trip rates, but it shows the subway only as whole lines. TTC Delay Insights~\cite{asvath2025smarttransit} is subway-specific and uses a 20-minute ``major delay'' cut-off and a probability of at least one delay, aimed at riders planning trips; its site was unreachable in December 2026, so we describe it from its code. Neither shows recurrence and severity together for the same station and time, or whether a pattern repeats week after week.
 
 % ============================================================
 \section{Data and Task Abstraction}
 \label{sec:data}
-% P1 Data: Jan 2025 - Aug 2026, 74 station-lines, 86 weeks, 15,384 delays; Lines 5/6 excluded.
-% P2 Requirements R1-R7 from 10 public documents (precedent: Rajendran et al.);
-%    compact table mapping requirement -> view.
-\draftnote{Data and task abstraction, with a compact requirements table.}
+
+\textbf{Data.} We use the City of Toronto's TTC subway delay log~\cite{toronto2026data} from January 2025 to August 2026, keeping the 15,384 records with a delay of more than zero minutes. Each record has a date, time, station, line, delay length and one of about 140 cause codes, which we group into nine cause groups (Appendix~\ref{app:causes}). We keep the 74 station--line pairs on Lines~1, 2 and~4 with at least 100 records, merge the two stations renamed in December 2025, and drop the partial first and last weeks, leaving 86 complete weeks. Lines~5 and~6 are light rail with a separate log and too short a history.
+
+\textbf{Requirements.} We had no access to TTC staff or to the analysts we design for, so, following Rajendran et al.~\cite{rajendran2025dontstop}, who derived their questions from concerns raised across the literature, we derived requirements from ten recent public documents: advocate analyses, data journalism, news coverage of TTC board reports and an existing dashboard (Appendix~\ref{app:sources}). We recorded each concrete finding or complaint, turned it into the question an analyst would ask, and grouped the questions. For example, one source notes that disorderly-patron incidents happen about four times a day and mostly clear in under five minutes, while the most serious incidents happen about twice a month and last over an hour, yet both rank high by total hours; this becomes R1. Table~\ref{tab:req} lists the seven requirements and the views that serve them.
+
+\begin{table}[t]
+  \caption{Requirements and the views that serve them (A--D as in Figure~\ref{fig:teaser}).}
+  \label{tab:req}
+  \small
+  \begin{tabularx}{\columnwidth}{@{}lXl@{}}
+    \toprule
+    & The tool should\ldots & View \\
+    \midrule
+    R1 & show how often and how severe as separate measures for the same place and time & A, B \\
+    R2 & show recurrence by station, day type and time slot, so repeat problems stand out & A \\
+    R3 & show the cause mix of any selection against everything else & C \\
+    R4 & show whether delays are spread across weeks or clustered in a few & D \\
+    R5 & state what the log cannot show (no ridership, primary cause only) & notes \\
+    R6 & use labelled, readable encodings; no pie charts & all \\
+    R7 & use a measure not simply proportional to volume & A \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
 
 % ============================================================
 \section{Separating Chronic from Incidental}
 \label{sec:definition}
-% P1 Unit = cell (station x weekday/weekend x 5 slots); chronic = delay in >= 50% of weeks;
-%    severity = share of minutes from 20+ min incidents.
-% P2 Split-half check: ~80% of chronic cells stay chronic; frequency repeats (rho ~0.9),
-%    severity does not (rho ~0.1-0.2). The asymmetry is the core finding.
-\draftnote{Definition and split-half check.}
+
+\textbf{Unit and measures.} The unit of analysis is a \emph{cell}: a station--line, a day type (weekday or weekend) and one of five time slots (AM rush 5--9, midday 9--16, PM rush 16--19, evening 19--23, night 23--5), giving 740 cells. A cell's \emph{recurrence} is the share of the 86 weeks in which it had at least one delay. A cell is \emph{chronic} if its recurrence is at least 50\%; 32 cells at 17 stations qualify. Recurrence is bounded between 0 and 1, so a cell with fifty delays in one week counts the same as a cell with one; this answers R7 in part, since busy stations cannot score higher simply by logging more delays in the same week. A \emph{big incident} is a single delay of 20 minutes or more; these are 4.7\% of delays but 29\% of delay minutes. \emph{Severity} is the share of a cell's or station's delay minutes that come from big incidents.
+
+\textbf{Does it persist?} A definition of ``chronic'' is only useful if the same cells are flagged in data it was not built from. We split the 86 weeks in two ways (first versus second half, and odd versus even weeks) and compared the halves. Recurrence repeats: the Spearman correlation of cell recurrence between halves is 0.81--0.82, delays per week per station correlate at 0.88--0.94, and 80--83\% of cells flagged chronic in one half still pass the threshold in the other. Severity does not repeat: station severity correlates at 0.08--0.20 and cell severity at about zero. The result holds for cut-offs of 10, 15, 20 and 30 minutes and for thresholds from 30\% to 70\% of weeks (Appendix~\ref{app:sens}). This asymmetry is the central finding: where delays happen often is a stable property of a station and time; where the big incidents fall is not.
 
 % ============================================================
 \section{Design}
 \label{sec:design}
-% P1 Overview: four linked views, one shared selection (Fig. 1).
-% P2 (A) Recurrence matrix; chosen over a map.
-% P3 (B) Frequency-severity scatter; position for both measures, log x.
-% P4 (C) Cause bars and (D) weekly strip.
-\draftnote{Design: one paragraph per view, each tied to requirements and an alternative.}
+
+The tool has four views that share one selection (Figure~\ref{fig:teaser}). Clicking a matrix cell or a scatter dot, or brushing a group of dots, updates every view~\cite{becker1987brushing}. Following Baldonado et al.~\cite{baldonado2000guidelines}, each view answers a different question and the views stay on screen together, so comparisons are made by eye rather than from memory. The interface follows overview first, details on demand~\cite{shneiderman1996eyes}: the matrix and scatter give the overview and the cause bars and strip give details for the selection.
+
+\textbf{(A) Recurrence matrix} (R1, R2, R7). Rows are stations in track order along each line, or sorted by recurrence; columns are the ten day-type and time-slot combinations. Each square is shaded in one blue from white to dark by recurrence, and chronic cells are outlined. A slider moves the chronic threshold between 30\% and 70\%. We chose a matrix over a map: a subway is a set of lines of stations, not an area, so geography adds little and would place the 74 stations' ten slots in overlapping glyphs, whereas a matrix gives every cell the same size and makes a row (one station across the day) and a column (one slot across the network) easy to scan.
+
+\textbf{(B) Frequency--severity scatter} (R1). Each dot is a station: delays per week on the x-axis (log scale, because a few stations have many times more delays than most) and severity on the y-axis. Position on a common scale is the most accurate visual channel~\cite{cleveland1984graphical,munzner2014vad}, so both measures get position rather than one getting colour or size. The four corners read directly: bottom-right stations have many small delays, top-left stations have few but large ones. A selector sets the big-incident cut-off (10, 15, 20 or 30 minutes). Another public dashboard (\url{ttcdelay.streamlit.app}) shows frequency and severity as two separate top-ten lists; plotting them against each other shows which stations are high on one and low on the other.
+
+\textbf{(C) Cause bars} (R3, R6). For the nine cause groups, paired bars compare the selection (blue) with all other delays (grey), by share of delays or share of minutes. A share is shown instead of a count so that a small selection can be compared with the rest of the network. We use bars rather than a pie chart because aligned lengths are easier to compare than angles~\cite{cleveland1984graphical}, and because one source criticized the TTC's own pie chart of causes for being unreadable (R6).
+
+\textbf{(D) Weekly strip} (R4). One square per week for the selection, filled if the selection had a delay that week and marked orange if any delay was 20+ minutes. The strip is split into two labelled rows, one per half of the data, each with its share of weeks. This shows persistence directly: a chronic cell is dense in both rows, while a cell driven by one bad month is dense in a single stretch.
+
+\textbf{Implementation.} The tool is a single HTML page with a precomputed data file, drawn in SVG without a charting library. It works offline, and its notes panel states the log's limits (R5).
 
 % ============================================================
 \section{Evaluation}
 \label{sec:eval}
+
+We had no access to target users (\S\ref{sec:discussion}), so we evaluate in three ways that do not need them: whether the distinction persists across years, what it reveals that a totals ranking hides, and two usage scenarios. A survey of visualization papers finds that application papers most often show their value through case studies~\cite{lin2024striking}.
+
 \subsection{Persistence across 2018--2024}
-\draftnote{Replication results.}
+\label{sec:persist}
+
+We applied the same cleaning and measures to each year of the log from 2018 to 2024 and compared each year's rankings with 2025--26 (Figure~\ref{fig:stability}). Cell recurrence correlates at 0.75--0.85 in every year, station delays per week at 0.78--0.90, and consecutive years with each other at 0.68--0.85. Severity correlates at between $-$0.13 and 0.35. Eight of the 32 chronic cells were chronic in all seven earlier years, among them midday at the terminals Finch, Kipling, Kennedy and Vaughan Metropolitan Centre, and twelve were chronic in at least six. Seven are new, having been chronic in at most one earlier year: Union at midday rose from a delay in 22\% of weeks in 2018 to 76\% in 2024 and 64\% in 2025--26. The network as a whole worsened, from about 120--135 delays a week in 2018--2021 to about 175--180 in 2024--26, yet the same places stayed at the top.
 
 \begin{figure}[t]
   \centering
   \includegraphics[width=\columnwidth]{figs/fig_stability.pdf}
-  \caption{How well each earlier year's ranking matches January 2025 -- August 2026 (Spearman $\rho$). How often a station and time slot has a delay repeats every year ($\rho$ 0.75--0.85); total minutes repeats a little less well; average delay length and the share of minutes from big incidents barely repeat.}
+  \caption{How well each earlier year's ranking matches January 2025 to August 2026 (Spearman $\rho$). How often a cell has a delay repeats every year; total minutes repeats a little less well; average delay length and the share of minutes from big incidents barely repeat.}
   \Description{Line chart of rank agreement by year, 2018 to 2024. The blue and dark lines stay near 0.8; the two orange lines stay between minus 0.13 and 0.47.}
   \label{fig:stability}
 \end{figure}
 
 \subsection{What a Totals Ranking Hides}
-\draftnote{Evaluation B.}
+\label{sec:totals}
+
+Public dashboards rank stations by total minutes or average delay length~\cite{bains2026ttcdelay}. We compared those rankings with the tool's two measures. Three of the ten stations with the most delay minutes get at least half of their minutes from big incidents (Victoria Park, Sheppard West and Woodbine), and two of them have no chronic cell (Figure~\ref{fig:top10}). In the top twenty, seven stations have no chronic cell. In the other direction, nine of the 17 stations with a chronic cell rank outside the top ten by minutes and four outside the top twenty: Vaughan Metropolitan Centre, whose weekday midday was chronic in all seven earlier years, ranks 30th. Average delay length, the other common summary, tracks severity across stations ($\rho$ = 0.76) and not frequency ($\rho = -0.11$), and its ranking barely repeats across years ($\rho$ = 0.13--0.47, Figure~\ref{fig:stability}). Total minutes repeats less well than frequency alone (0.71--0.81 against 0.78--0.90) because it adds a component that does not persist.
 
 \subsection{Usage Scenarios}
-\draftnote{Kipling and Woodbine.}
+\label{sec:scenarios}
+
+\textbf{A chronic problem.} An advocate opens the tool, sorts the matrix by recurrence and clicks Kipling at weekday midday (Figure~\ref{fig:teaser}). The strip shows delays in 70 of 86 weeks, dense in both halves (72\% and 91\%), and only 27\% of its 922 delay minutes come from big incidents. The cause bars show that 47\% of these delays carry operations and staff codes, against 14\% elsewhere; the most common codes average under four minutes. Kipling's midday problem is small, regular and operational, consistent with a routine at the terminal rather than bad luck. This is a hypothesis for the TTC to check, not a cause the data proves. A totals ranking would show only that Kipling is first.
+
+\textbf{An incidental problem.} A journalist sees Woodbine ninth by total minutes and clicks its dot in the scatter: it has 1.7 delays a week (42nd of 74) and the highest severity in the top ten. Selecting Woodbine's AM rush shows 14 delays carrying 972 minutes, 95\% of them from big incidents, including one 827-minute delay for ice and snow on 26 January 2026. Without that single delay, 54\% of Woodbine's minutes still come from big incidents. Brushing all seven top-left stations in the scatter shows that weather and fire account for 21\% of their delay minutes, against 8\% elsewhere, and track, power and structures for 15\% against 10\%. Their problem is exposure to large events, not a routine.
 
 \subsection{Validation by Level}
-\draftnote{Nested-model summary.}
+
+Munzner's nested model separates four levels of design, each with its own threats~\cite{munzner2009nested}. At the \emph{domain} level, the requirements come from public documents rather than from target users, which reduces but does not remove the risk of solving the wrong problem. At the \emph{abstraction} level, the persistence checks show that the derived measure is stable while the alternative summaries are not; whether the abstraction fits analysts' tasks still needs users. At the \emph{encoding} level, each view is justified against an alternative using perceptual principles, and the scenarios show the expected patterns. The \emph{algorithm} level is simple counting and is not a concern. No downstream validation, such as observing analysts use the tool, has been done.
 
 % ============================================================
 \section{Discussion, Limitations and Future Work}
 \label{sec:discussion}
-\draftnote{Discussion; limitations (no target-user study, stated with the reason); future work.}
+
+\textbf{What the split implies.} Frequency is a stable property of a station and time; severity is not. A ranking meant to guide where to look should therefore rank by recurrence, and treat big incidents as a network-level risk to plan for, such as weather and track failures, rather than a property of the stations where they happened to fall. A total mixes the stable signal with the unstable one, which is why it repeats less well and why it places Woodbine next to Kipling.
+
+\textbf{Limitations.} The largest limitation is that the tool has not been evaluated with its target users. As a student, the author had no contact with transit advocates, journalists or councillors' staff in the time available. Design studies normally rely on close collaboration with people who have the domain problem~\cite{sedlmair2012design}. We chose not to substitute classmates, who do not share the task or the domain knowledge: their feedback would test usability rather than whether the tool answers analysts' questions. The domain and downstream levels of the nested model therefore remain unvalidated. Second, the log has no ridership, so recurrence is only partly independent of volume (R7), and busier stations may still log more delays. Third, the log records only the primary cause, misses slow zones, and can misstate delay length~\cite{abolfazli2024thesis}. Finally, the thresholds (50\% of weeks, 20 minutes) are choices; the sensitivity analysis shows the main result holds across them, but the set of flagged cells changes.
+
+\textbf{Future work.} The next step is a think-aloud study with four to six analysts from advocacy groups, newsrooms and councillors' offices, each completing five tasks (find a chronic problem, explain its cause, tell a chronic station from an incident-driven one, check whether a pattern persists, and judge a station from a totals ranking) with the tool and with a totals-only view of the same data. Further work could add ridership to normalize by volume and extend the tool to Lines~5 and~6 as their history grows.
 
 % ============================================================
 \section{Conclusion}
 \label{sec:conclusion}
-\draftnote{Three or four sentences.}
+
+Ranking stations by total delay mixes two problems: small delays that recur at the same station and time, and rare long incidents. Using only the public incident log, we separated them by recurrence across weeks and by the share of minutes from big incidents, and found that the first is stable across eight years while the second is not. A four-view linked tool makes the difference visible for any station, time or group, and shows what a totals ranking hides.
 
 % ------------------------------------------------------------
 \bibliographystyle{ACM-Reference-Format}
 \bibliography{references}
 
-% Temporary: list every reference so the bibliography can be checked.
-% Remove this line once the text cites them.
-\nocite{*}
+% ============================================================
+\appendix
+\section{Requirement Sources}
+\label{app:sources}
+\small
+S1--S5: Steve Munro, stevemunro.ca: ``TTC Rapid Transit Delays 2014--2026'' (Oct 2026); ``Reviewing Subway Delay Data 2025--2026'' (Jun 2026); ``TTC Board Meeting: June 3, 2026'' (May 2026); ``How Can We Increase TTC Service?'' (Oct 2026). Open Data Canada, ``TTC subway delays 2025'' (2026).
+S6--S10: CBC News, ``Councillors tell TTC to improve delay response as commuter frustration simmers'' (Jan 2025); ``Toronto faced over 93 hours of unplanned subway delays in July'' (Sep 2025); S.~MacMillan, ``Why your subway ride is getting slower, according to TTC data'' (Oct 2026); M.~Smee, ``TTC ridership is down --- and customer satisfaction is too'' (Apr 2026). blogTO on the TTC Delay Analytics dashboard (Feb 2026).
+
+\section{Cause Groups}
+\label{app:causes}
+The TTC's subway delay codes were grouped into nine groups: passenger behaviour and security; person at track level; medical; signals and communications; train equipment; track, power and structures; weather and fire; operations and staff; and other or unlisted. The grouping matches 99.1\% of delay records; the full mapping is in the repository.
+
+\section{Sensitivity of the Definition}
+\label{app:sens}
+\begin{tabular}{@{}lrrl@{}}
+\toprule
+Big-incident cut-off & \% delays & \% minutes & Station severity $\rho$ \\
+\midrule
+10 min & 16.5 & 49.8 & 0.20--0.35 \\
+15 min & 8.3 & 37.3 & $-$0.01--0.16 \\
+20 min & 4.7 & 29.3 & 0.08--0.20 \\
+30 min & 2.1 & 21.3 & 0.10--0.18 \\
+\bottomrule
+\end{tabular}
+
+\smallskip
+\begin{tabular}{@{}lrl@{}}
+\toprule
+Chronic threshold & Cells flagged & Still flagged in other half \\
+\midrule
+30\% of weeks & 131 & 72--81\% \\
+40\% & 63 & 75--80\% \\
+50\% & 32 & 80--83\% \\
+60\% & 17 & 64--78\% \\
+70\% & 10 & 75--90\% \\
+\bottomrule
+\end{tabular}
+
+\smallskip
+Split-half correlations are given for both splits (first versus second half; odd versus even weeks). Code and data: \url{https://github.com/rallan-vijval/ttc-chronic-delays}.
 
 \end{document}
